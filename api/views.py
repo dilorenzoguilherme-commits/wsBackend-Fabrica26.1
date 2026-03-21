@@ -38,3 +38,19 @@ def get_cotacao_dolar(request):
         })
     except Exception as e:
         return Response({"erro": "Não foi possível buscar a cotação"}, status=500)
+    
+# Adicione este import no topo do arquivo se não tiver:
+
+
+def home_view(request):
+    import requests
+    try:
+        url = "https://economia.awesomeapi.com.br/json/last/USD-BRL"
+        response = requests.get(url)
+        data = response.json()
+        valor = data['USDBRL']['bid']
+    except:
+        valor = "Indisponível"
+
+    # O render junta o HTML com os dados do Python (Jinja)
+    return render(request, 'home.html', {'valor_dolar': valor})

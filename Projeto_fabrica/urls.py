@@ -15,9 +15,10 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path, include 
+from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/', include('api.urls')),  # Esta linha "conecta" sua pasta api
+    # Esta linha faz com que o Django procure TUDO (inclusive a Home) na sua pasta api
+    path('', include('api.urls')), 
 ]
