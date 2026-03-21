@@ -1,56 +1,49 @@
 from django.shortcuts import render
-
-# Create your views here.
+import requests
+from .models import Pedido, Cliente 
 from rest_framework import viewsets
-from .models import Cliente, Pedido
-from .serializers import ClienteSerializer, PedidoSerializer
+from .serializers import ClienteSerializer, PedidoSerializer  # ADICIONADO PedidoSerializer
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 
-# O ViewSet faz todo o trabalho de listar, criar, ver detalhe, editar e excluir.
+def home_view(request):
+    """
+    Esta função é o cérebro da página inicial. 
+    Busca o dólar, pega os pedidos e faz a conversão.
+    """
+    url = "https://economia.awesomeapi.com.br/json/last/USD-BRL"
+    
+    try:
+        response = requests.get(url)
+        data = response.json()
+        cotacao_string = data['USDBRL']['bid']
+        cotacao_num = float(cotacao_string)
+    except Exception:
+        cotacao_num = 1.0 
+
+    pedidos_do_banco = Pedido.objects.all()
+
+    for p in pedidos_do_banco:
+        p.valor_usd = float(p.valor) / cotacao_num
+
+    return render(request, 'home.html', {
+        'valor_dolar': f"{cotacao_num:.2f}",
+        'pedidos': pedidos_do_banco
+    })
+
+# --- APIs JSON ---
+
 class ClienteViewSet(viewsets.ModelViewSet):
     queryset = Cliente.objects.all()
     serializer_class = ClienteSerializer
 
+# ADICIONADO: Esta é a classe que estava faltando e causando o erro!
 class PedidoViewSet(viewsets.ModelViewSet):
     queryset = Pedido.objects.all()
     serializer_class = PedidoSerializer
 
-
-import requests
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-
 @api_view(['GET'])
 def get_cotacao_dolar(request):
-    try:
-        # 1. Faz a requisição para a API externa
-        url = "https://economia.awesomeapi.com.br/json/last/USD-BRL"
-        response = requests.get(url)
-        data = response.json()
-
-        # 2. Extrai o valor do dólar (bid é o preço de compra)
-        valor_dolar = data['USDBRL']['bid']
-
-        # 3. Retorna para o usuário da sua API
-        return Response({
-            "moeda": "Dólar",
-            "valor_reais": valor_dolar,
-            "fonte": "AwesomeAPI"
-        })
-    except Exception as e:
-        return Response({"erro": "Não foi possível buscar a cotação"}, status=500)
-    
-# Adicione este import no topo do arquivo se não tiver:
-
-
-def home_view(request):
-    import requests
-    try:
-        url = "https://economia.awesomeapi.com.br/json/last/USD-BRL"
-        response = requests.get(url)
-        data = response.json()
-        valor = data['USDBRL']['bid']
-    except:
-        valor = "Indisponível"
-
-    # O render junta o HTML com os dados do Python (Jinja)
-    return render(request, 'home.html', {'valor_dolar': valor})
+    url = "https://economia.awesomeapi.com.br/json/last/USD-BRL"
+    response = requests.get(url)
+    return Response(response.json())
