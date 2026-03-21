@@ -13,3 +13,28 @@ class ClienteViewSet(viewsets.ModelViewSet):
 class PedidoViewSet(viewsets.ModelViewSet):
     queryset = Pedido.objects.all()
     serializer_class = PedidoSerializer
+
+
+import requests
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+@api_view(['GET'])
+def get_cotacao_dolar(request):
+    try:
+        # 1. Faz a requisição para a API externa
+        url = "https://economia.awesomeapi.com.br/json/last/USD-BRL"
+        response = requests.get(url)
+        data = response.json()
+
+        # 2. Extrai o valor do dólar (bid é o preço de compra)
+        valor_dolar = data['USDBRL']['bid']
+
+        # 3. Retorna para o usuário da sua API
+        return Response({
+            "moeda": "Dólar",
+            "valor_reais": valor_dolar,
+            "fonte": "AwesomeAPI"
+        })
+    except Exception as e:
+        return Response({"erro": "Não foi possível buscar a cotação"}, status=500)
